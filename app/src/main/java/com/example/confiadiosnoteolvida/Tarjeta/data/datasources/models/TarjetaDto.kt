@@ -4,5 +4,6 @@ data class TarjetaDto (
     val id: Int,
     val texto: String,
     val cita: String,
-    val categoria: String
+    val categoria_id: Int,
+    val nombreCategoria: String
 )
