@@ -1,7 +1,9 @@
 package com.example.confiadiosnoteolvida.core.di
 
 import com.example.confiadiosnoteolvida.Tarjeta.data.datasources.api.TarjetasApi
-import com.google.android.datatransport.runtime.dagger.Module
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -15,11 +17,18 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideRetrofit(): Retrofit {
+    fun provideGson(): Gson {
+        return GsonBuilder()
+            .setLenient() // Esto permite que el lector de JSON sea flexible
+            .create()
+    }
+
+    @Provides
+    @Singleton
+    fun provideRetrofit(gson: Gson): Retrofit {
         return Retrofit.Builder()
-            //  "http://192.168.1.85:7000/" la ip de mi lap ipv4
-            .baseUrl("http://192.168.1.85:7000/")
-            .addConverterFactory(GsonConverterFactory.create())
+            .baseUrl("http://54.84.241.73:7000/")
+            .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
     }
 

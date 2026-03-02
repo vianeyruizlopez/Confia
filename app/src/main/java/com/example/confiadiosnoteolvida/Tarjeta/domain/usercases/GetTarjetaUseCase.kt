@@ -2,8 +2,9 @@ package com.example.confiadiosnoteolvida.Tarjeta.domain.usercases
 
 import com.example.confiadiosnoteolvida.Tarjeta.domain.entities.Tarjeta
 import com.example.confiadiosnoteolvida.Tarjeta.domain.repository.TarjetaRepository
+import javax.inject.Inject
 
-class GetTarjetaUseCase(
+class GetTarjetaUseCase @Inject constructor(
     private val repository: TarjetaRepository
 ) {
     suspend operator fun invoke(): Result<List<Tarjeta>>{

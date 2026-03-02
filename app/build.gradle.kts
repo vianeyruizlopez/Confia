@@ -65,6 +65,8 @@ dependencies {
     implementation(libs.hilt.android)
     implementation(libs.transport.runtime)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.compose.runtime)
+    implementation(libs.androidx.ui)
     kapt(libs.hilt.android.compiler)
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
 

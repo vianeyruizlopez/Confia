@@ -1,87 +1,125 @@
 package com.example.confiadiosnoteolvida.Tarjeta.presentation.screens
 
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.confiadiosnoteolvida.Tarjeta.presentation.componentes.AdminCard
 import com.example.confiadiosnoteolvida.Tarjeta.presentation.componentes.TarjetasCard
 import com.example.confiadiosnoteolvida.Tarjeta.presentation.viewmodels.TarjetasViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TarjetasScreen(viewModel: TarjetasViewModel = hiltViewModel(),
-                   onNavegarAAgregar: () -> Unit) {
-    val uiEstado by viewModel.uiEstado.collectAsStateWithLifecycle()
-    var buscarText by remember { mutableStateOf("") }
+fun TarjetasScreen(
+    modo: String,
+    viewModel: TarjetasViewModel,
+    onBack: () -> Unit,
+    onNavigateToForm: (Int?) -> Unit
+) {
+    val uiEstado by viewModel.uiEstado.collectAsState()
+    var textoBusqueda by remember { mutableStateOf("") }
+    var mostrandoBusqueda by remember { mutableStateOf(false) }
 
+    fun refrescar() {
+        if (modo == "admin") {
+            viewModel.cargarTarjetas()
+        } else {
+            viewModel.buscarPorCategoria(modo)
+        }
+    }
+
+    LaunchedEffect(modo) {
+        refrescar()
+    }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
         topBar = {
-            Column {
-                TopAppBar(
-                    title = { Text("Confía: Dios no te olvida") },
-                )
-                OutlinedTextField(
-                    value = buscarText,
-                    onValueChange = {
-                        buscarText = it
-                        viewModel.filtrarTarjetas(it)
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(8.dp),
-                    placeholder = { Text("ej. Felicidad") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
-                )
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(8.dp)) {
-                    val categorias = listOf("Ansiedad", "Felicidad", "Tristeza", "Agradecida")
-                    categorias.forEach { cat ->
-                        Button(onClick = { viewModel.filtrarTarjetas(cat) }) { Text(cat) }
-                        Spacer(Modifier.width(8.dp))
+            TopAppBar(
+                title = { 
+                    if (mostrandoBusqueda && modo == "admin") {
+                        TextField(
+                            value = textoBusqueda,
+                            onValueChange = {
+                                textoBusqueda = it
+                                viewModel.filtrarTarjetas(it)
+                            },
+                            placeholder = { Text("Buscar...") },
+                            singleLine = true,
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                unfocusedContainerColor = androidx.compose.ui.graphics.Color.Transparent
+                            )
+                        )
+                    } else {
+                        Text(if (modo == "admin") "Administración" else modo)
                     }
-                    Button(onClick = { onNavegarAAgregar() }) { Text("Administrar") }
-
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Regresar")
+                    }
+                },
+                actions = {
+                    if (modo == "admin") {
+                        IconButton(onClick = { mostrandoBusqueda = !mostrandoBusqueda }) {
+                            Icon(Icons.Default.Search, contentDescription = "Buscar")
+                        }
+                    }
+                    IconButton(onClick = { refrescar() }) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Actualizar")
+                    }
+                }
+            )
+        },
+        floatingActionButton = {
+            if (modo == "admin") {
+                FloatingActionButton(onClick = { onNavigateToForm(null) }) {
+                    Icon(Icons.Default.Add, contentDescription = "Agregar Tarjeta")
                 }
             }
-
         }
-    ) { innerPadding ->
-        if (uiEstado.isLoading) {
-            Text("Cargando...", modifier = Modifier.padding(innerPadding))
-        } else {
-            LazyColumn(modifier = Modifier.padding(innerPadding)) {
+    ) { padding ->
+        Box(modifier = Modifier.padding(padding).fillMaxSize()) {
+            if (uiEstado.isLoading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            }
+
+            if (uiEstado.error != null) {
+                Text(
+                    text = "Error: ${uiEstado.error}",
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(16.dp).align(Alignment.Center)
+                )
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 80.dp)
+            ) {
                 items(uiEstado.Tarjetas) { tarjeta ->
-                    TarjetasCard(
-                        id = tarjeta.id,
-                        texto = tarjeta.texto,
-                        cita = tarjeta.cita,
-                        categoria = tarjeta.categoria
-                    )
+                    if (modo == "admin") {
+                        AdminCard(
+                            tarjeta = tarjeta,
+                            onDelete = { viewModel.eliminarTarjeta(tarjeta.id) },
+                            onEdit = { onNavigateToForm(tarjeta.id) }
+                        )
+                    } else {
+                        TarjetasCard(
+                            id = tarjeta.id,
+                            texto = tarjeta.texto,
+                            cita = tarjeta.cita,
+                            categoria = tarjeta.categoria
+                        )
+                    }
                 }
             }
         }
