@@ -58,7 +58,7 @@ fun AdministrarTarjetaScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             OutlinedTextField(
-                value = viewModel.textoForm, // Usamos el del ViewModel
+                value = viewModel.textoForm,
                 onValueChange = { viewModel.actualizarTexto(it) },
                 label = { Text("Mensaje de Dios") },
                 modifier = Modifier.fillMaxWidth(),
@@ -67,7 +67,7 @@ fun AdministrarTarjetaScreen(
             )
 
             OutlinedTextField(
-                value = viewModel.citaForm, // Usamos el del ViewModel
+                value = viewModel.citaForm,
                 onValueChange = { viewModel.actualizarCita(it) },
                 label = { Text("Cita Bíblica") },
                 modifier = Modifier.fillMaxWidth(),
@@ -102,7 +102,7 @@ fun AdministrarTarjetaScreen(
             ) {
                 if (uiEstado.isLoading) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp), // El tamaño va dentro del Modifier
+                        modifier = Modifier.size(24.dp),
                         color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.dp
                     )
