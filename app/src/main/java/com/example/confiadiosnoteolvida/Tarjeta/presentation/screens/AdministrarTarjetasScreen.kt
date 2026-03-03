@@ -23,25 +23,16 @@ fun AdministrarTarjetaScreen(
 ) {
     val uiEstado by viewModel.uiEstado.collectAsState()
 
-    val tarjetaAEditar = remember(id, uiEstado.Tarjetas) {
-        uiEstado.Tarjetas.find { it.id == id }
+
+    LaunchedEffect(id, uiEstado.Tarjetas) {
+        val tarjeta = uiEstado.Tarjetas.find { it.id == id }
+        viewModel.prepararEdicion(tarjeta)
     }
 
-    var texto by remember { mutableStateOf("") }
-    var cita by remember { mutableStateOf("") }
-    val categorias = listOf("Ansiedad", "Felicidad", "Tristeza", "Agradecida")
-    var categoriaSeleccionada by remember { mutableStateOf(categorias[0]) }
-
-    LaunchedEffect(tarjetaAEditar) {
-        tarjetaAEditar?.let {
-            texto = it.texto
-            cita = it.cita
-            categoriaSeleccionada = it.categoria
-        }
-    }
 
     LaunchedEffect(Unit) {
         viewModel.operacionExitosa.collectLatest {
+            viewModel.limpiarFormulario()
             onRegresar()
         }
     }
@@ -58,87 +49,65 @@ fun AdministrarTarjetaScreen(
             )
         }
     ) { padding ->
-        Box(
+        Column(
             modifier = Modifier
                 .padding(padding)
+                .padding(16.dp)
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                OutlinedTextField(
-                    value = texto,
-                    onValueChange = { texto = it },
-                    label = { Text("Mensaje de Dios") },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 3,
-                    enabled = !uiEstado.isLoading
-                )
+            OutlinedTextField(
+                value = viewModel.textoForm, // Usamos el del ViewModel
+                onValueChange = { viewModel.actualizarTexto(it) },
+                label = { Text("Mensaje de Dios") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 3,
+                enabled = !uiEstado.isLoading
+            )
 
-                OutlinedTextField(
-                    value = cita,
-                    onValueChange = { cita = it },
-                    label = { Text("Cita Bíblica") },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !uiEstado.isLoading
-                )
+            OutlinedTextField(
+                value = viewModel.citaForm, // Usamos el del ViewModel
+                onValueChange = { viewModel.actualizarCita(it) },
+                label = { Text("Cita Bíblica") },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !uiEstado.isLoading
+            )
 
-                Text("Selecciona una Categoría:", style = MaterialTheme.typography.titleMedium)
+            Text("Categoría:", style = MaterialTheme.typography.titleMedium)
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    categorias.forEach { nombre ->
-                        FilterChip(
-                            selected = (categoriaSeleccionada == nombre),
-                            onClick = { if (!uiEstado.isLoading) categoriaSeleccionada = nombre },
-                            label = { Text(nombre) }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(32.dp))
-
-                Button(
-                    onClick = {
-                        if (texto.isNotBlank() && cita.isNotBlank()) {
-                            if (id == 0) {
-                                viewModel.crearTarjeta(texto, cita, categoriaSeleccionada)
-                            } else {
-                                viewModel.actualizarTarjeta(
-                                    Tarjeta(id = id, texto = texto, cita = cita, categoria = categoriaSeleccionada)
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    enabled = !uiEstado.isLoading && texto.isNotBlank() && cita.isNotBlank()
-                ) {
-                    if (uiEstado.isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(if (id == 0) "Guardar en Servidor" else "Guardar Cambios")
-                    }
-                }
-
-                if (uiEstado.error != null) {
-                    Text(
-                        text = "Error: ${uiEstado.error}",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(top = 8.dp)
+            val categorias = listOf("Ansiedad", "Felicidad", "Tristeza", "Agradecida")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                categorias.forEach { nombre ->
+                    FilterChip(
+                        selected = (viewModel.categoriaForm == nombre),
+                        onClick = { viewModel.actualizarCategoria(nombre) },
+                        label = { Text(nombre) }
                     )
+                }
+            }
+
+            Button(
+                onClick = {
+                    if (id == 0) {
+                        viewModel.crearTarjeta(viewModel.textoForm, viewModel.citaForm, viewModel.categoriaForm)
+                    } else {
+                        viewModel.actualizarTarjeta(
+                            Tarjeta(id = id, texto = viewModel.textoForm, cita = viewModel.citaForm, categoria = viewModel.categoriaForm)
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                enabled = !uiEstado.isLoading && viewModel.textoForm.isNotBlank() && viewModel.citaForm.isNotBlank()
+            ) {
+                if (uiEstado.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp), // El tamaño va dentro del Modifier
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text("Guardar")
                 }
             }
         }

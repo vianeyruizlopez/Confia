@@ -19,7 +19,7 @@ object NetworkModule {
     @Singleton
     fun provideGson(): Gson {
         return GsonBuilder()
-            .setLenient() // Esto permite que el lector de JSON sea flexible
+            .setLenient()
             .create()
     }
 
